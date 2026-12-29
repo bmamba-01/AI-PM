@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Validates the BF01 context receipt. Run from the repo root.
-# Usage: check.sh [receipt-path|integration]
-# The literal word "integration" (suite name used by the integration runner) validates the default receipt.
+# Usage: check.sh [unit|integration|receipt-path]
+# No argument, "unit" and "integration" are aliases for the default receipt; any other argument is a fixture path.
 set -u
-file="${1:-docs/features/BF01/receipt.json}"
-if [ "$file" = "integration" ] && [ ! -e integration ]; then file=docs/features/BF01/receipt.json; fi
+case "${1:-}" in
+  ""|unit|integration) file=docs/features/BF01/receipt.json ;;
+  *) file="$1" ;;
+esac
 node -e '
 const fs = require("fs");
 try {
