@@ -1,0 +1,10 @@
+{
+  "work_orders": [
+    {
+      "id": "BF01",
+      "slug": "context-receipt",
+      "title": "Verify project context receipt",
+      "depends_on": []
+    }
+  ]
+}
