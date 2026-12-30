@@ -12,7 +12,7 @@
     "lint": "pnpm -r run lint",
     "lint:fix": "pnpm -r run lint:fix",
     "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r run test",
+    "test": "pnpm build && pnpm -r run test && node --test scripts/risk-review.test.mjs",
     "test:watch": "pnpm -r run test:watch",
     "db:migrate": "pnpm --filter @ai-pm/core db:migrate",
     "db:studio": "pnpm --filter @ai-pm/core db:studio",

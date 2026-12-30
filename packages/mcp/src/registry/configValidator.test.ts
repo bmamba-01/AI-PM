@@ -2,11 +2,12 @@ import { describe, it, expect } from "vitest";
 import fs from "fs";
 import yaml from "yaml";
 import path from "path";
+import { fileURLToPath } from "node:url";
 import { loadRegistry, loadProfile, loadBuiltinProfiles } from "./configLoader.js";
 import { validateConfigs, resolveContractsDir } from "./configValidator.js";
 import type { RegistryConfig, ProfileConfig } from "./configTypes.js";
 
-const FIXTURE_DIR = String.raw`C:\Works\AI-PM`;
+const FIXTURE_DIR = fileURLToPath(new URL("../../../../", import.meta.url));
 const MCP_FIXTURES = path.join(FIXTURE_DIR, "mcp/fixtures");
 
 function loadFixture(name: string): RegistryConfig | ProfileConfig {
