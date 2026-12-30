@@ -22,22 +22,17 @@ function runScript(args) {
   };
 }
 
-function createTempFile(content) {
+function createTempFile(t, content) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'risk-review-'));
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
   const filePath = path.join(tmpDir, 'register.json');
   fs.writeFileSync(filePath, JSON.stringify(content, null, 2));
   return filePath;
 }
 
-function cleanupTempFile(filePath) {
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-    fs.rmdirSync(path.dirname(filePath));
-  }
-}
 
 test('Date Parsing and Age Calculation', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'Owner',
@@ -48,7 +43,6 @@ test('Date Parsing and Age Calculation', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--days', '14', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -57,7 +51,7 @@ test('Date Parsing and Age Calculation', async (t) => {
 });
 
 test('Default Days Filtering (14 days)', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-010',
       owner: 'O',
@@ -89,7 +83,6 @@ test('Default Days Filtering (14 days)', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -98,7 +91,7 @@ test('Default Days Filtering (14 days)', async (t) => {
 });
 
 test('Custom Days Filtering', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-005',
       owner: 'O',
@@ -116,7 +109,6 @@ test('Custom Days Filtering', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--days', '4', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -126,7 +118,7 @@ test('Custom Days Filtering', async (t) => {
 });
 
 test('Null Age Fallback (no dates)', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-NULL',
       owner: 'O',
@@ -143,7 +135,6 @@ test('Null Age Fallback (no dates)', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--days', '1', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -154,7 +145,7 @@ test('Null Age Fallback (no dates)', async (t) => {
 });
 
 test('Status Filtering (Open and Monitoring Only)', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-OPEN',
       owner: 'O',
@@ -193,7 +184,6 @@ test('Status Filtering (Open and Monitoring Only)', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--days', '1', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -202,7 +192,7 @@ test('Status Filtering (Open and Monitoring Only)', async (t) => {
 });
 
 test('Sorting Order (nulls first, then by ageDays desc, then risk_id asc)', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'B-20',
       owner: 'O',
@@ -239,7 +229,6 @@ test('Sorting Order (nulls first, then by ageDays desc, then risk_id asc)', asyn
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--days', '1', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -248,7 +237,7 @@ test('Sorting Order (nulls first, then by ageDays desc, then risk_id asc)', asyn
 });
 
 test('JSON Output Mode', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'Owner1',
@@ -259,7 +248,6 @@ test('JSON Output Mode', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -270,7 +258,7 @@ test('JSON Output Mode', async (t) => {
 });
 
 test('Human-Readable Table Mode', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'Owner',
@@ -281,7 +269,6 @@ test('Human-Readable Table Mode', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = result.stdout;
@@ -294,7 +281,7 @@ test('Human-Readable Table Mode', async (t) => {
 });
 
 test('Empty Result Handling (table mode)', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'O',
@@ -305,14 +292,13 @@ test('Empty Result Handling (table mode)', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   assert(result.stdout.includes('No risks match the filter criteria'));
 });
 
 test('Empty Result in JSON', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'O',
@@ -323,7 +309,6 @@ test('Empty Result in JSON', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -331,7 +316,7 @@ test('Empty Result in JSON', async (t) => {
 });
 
 test('Date Validation', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'O',
@@ -347,7 +332,6 @@ test('Date Validation', async (t) => {
   const result2 = runScript([tmpFile, '--as-of', 'invalid-date']);
   assert(result2.code !== 0);
 
-  cleanupTempFile(tmpFile);
 });
 
 test('Fixture Compatibility', async (t) => {
@@ -362,7 +346,7 @@ test('Fixture Compatibility', async (t) => {
 });
 
 test('Schema Validation - missing owner', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       risk_statement: 'T',
@@ -374,11 +358,10 @@ test('Schema Validation - missing owner', async (t) => {
   assert(result.code !== 0);
   assert(result.stderr.includes('owner') || result.stderr.includes('empty'));
 
-  cleanupTempFile(tmpFile);
 });
 
 test('Schema Validation - missing risk_statement', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'O',
@@ -390,11 +373,10 @@ test('Schema Validation - missing risk_statement', async (t) => {
   assert(result.code !== 0);
   assert(result.stderr.includes('risk_statement') || result.stderr.includes('empty'));
 
-  cleanupTempFile(tmpFile);
 });
 
 test('Unique ID Validation', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'O',
@@ -413,17 +395,15 @@ test('Unique ID Validation', async (t) => {
   assert(result.code !== 0);
   assert(result.stderr.includes('Duplicate'));
 
-  cleanupTempFile(tmpFile);
 });
 
 test('Empty Array Validation', async (t) => {
-  const tmpFile = createTempFile([]);
+  const tmpFile = createTempFile(t, []);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30']);
   assert(result.code !== 0);
   assert(result.stderr.includes('empty'));
 
-  cleanupTempFile(tmpFile);
 });
 
 test('File Not Found', async (t) => {
@@ -433,7 +413,7 @@ test('File Not Found', async (t) => {
 });
 
 test('CLI Flag Validation', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'O',
@@ -446,11 +426,10 @@ test('CLI Flag Validation', async (t) => {
   assert(result.code !== 0);
   assert(result.stderr.includes('unknown flag') || result.stderr.includes('Error'));
 
-  cleanupTempFile(tmpFile);
 });
 
 test('No File Modification', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'O',
@@ -468,11 +447,10 @@ test('No File Modification', async (t) => {
   const afterContent = fs.readFileSync(tmpFile, 'utf-8');
   assert.equal(beforeContent, afterContent);
 
-  cleanupTempFile(tmpFile);
 });
 
 test('Fallback to date_identified', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'O',
@@ -483,7 +461,6 @@ test('Fallback to date_identified', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--days', '1', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -491,7 +468,7 @@ test('Fallback to date_identified', async (t) => {
 });
 
 test('last_reviewed Takes Precedence', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'O',
@@ -503,7 +480,6 @@ test('last_reviewed Takes Precedence', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--days', '1', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -511,7 +487,7 @@ test('last_reviewed Takes Precedence', async (t) => {
 });
 
 test('Usage example: realistic workflow', async (t) => {
-  const tmpFile = createTempFile([
+  const tmpFile = createTempFile(t, [
     {
       risk_id: 'RISK-001',
       owner: 'Tech Lead',
@@ -539,7 +515,6 @@ test('Usage example: realistic workflow', async (t) => {
   ]);
 
   const result = runScript([tmpFile, '--as-of', '2026-12-30', '--days', '14', '--json']);
-  cleanupTempFile(tmpFile);
 
   assert.equal(result.code, 0);
   const output = JSON.parse(result.stdout);
@@ -556,11 +531,10 @@ test('Reject non-positive or partially numeric review intervals', () => {
 });
 
 test('Reject impossible calendar dates even when a later review exists', (t) => {
-  const tmpFile = createTempFile([{
+  const tmpFile = createTempFile(t, [{
     risk_id: 'A', owner: 'PM', status: 'open', risk_statement: 'Delayed delivery',
     date_identified: '2026-02-29', last_reviewed: '2026-03-10',
   }]);
-  t.after(() => cleanupTempFile(tmpFile));
   const result = runScript([tmpFile, '--as-of', '2026-04-01', '--json']);
   assert.notEqual(result.code, 0);
   assert.match(result.stderr, /date_identified/);
